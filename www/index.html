@@ -1,1 +1,391 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Días</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #131a26;
+      --surface-2: #1b2434;
+      --text: #f3f6fb;
+      --muted: #9aa6bd;
+      --border: #273247;
+      --accent: #60a5fa;
+      --holiday: #f59e0b;
+    }
 
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top) 14px calc(env(safe-area-inset-bottom) + 20px);
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 4px 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .nav-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #07111f;
+      border: none;
+      font-weight: 700;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .weekdays, .grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .weekdays div {
+      text-align: center;
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding-bottom: 4px;
+    }
+
+    .day {
+      position: relative;
+      aspect-ratio: 1 / 1.05;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px;
+      font-size: 0.9rem;
+    }
+
+    .day.empty {
+      background: transparent;
+      border-color: transparent;
+      pointer-events: none;
+    }
+
+    .day.today {
+      outline: 2px solid var(--accent);
+    }
+
+    .day.selected {
+      background: #24344d;
+      border-color: var(--accent);
+    }
+
+    .day.holiday .num {
+      color: var(--holiday);
+      font-weight: 700;
+    }
+
+    .dots {
+      display: flex;
+      gap: 3px;
+      min-height: 7px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+    }
+
+    .mood-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0 12px;
+    }
+
+    .mood-chip {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      padding: 0;
+    }
+
+    .mood-chip.active {
+      border-color: #ffffff;
+      transform: scale(1.08);
+    }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.92rem;
+    }
+
+    .events {
+      list-style: none;
+      margin: 10px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .events li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+    }
+
+    .pill {
+      font-size: 0.74rem;
+      color: var(--holiday);
+      margin-bottom: 6px;
+    }
+
+    .muted { color: var(--muted); font-size: 0.84rem; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>Días</h1>
+        <p id="monthLabel"></p>
+      </div>
+      <div class="nav-btns">
+        <button id="prevBtn" type="button">‹</button>
+        <button id="todayBtn" type="button">Hoy</button>
+        <button id="nextBtn" type="button">›</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="weekdays">
+        <div>Lu</div><div>Ma</div><div>Mi</div><div>Ju</div><div>Vi</div><div>Sa</div><div>Do</div>
+      </div>
+      <div class="grid" id="calendarGrid"></div>
+    </section>
+
+    <section class="card">
+      <div id="holidayBadge" class="pill" style="display:none;"></div>
+      <strong id="selectedTitle"></strong>
+      <div class="muted" style="margin-top:6px;">Estado de ánimo del día</div>
+      <div class="mood-row" id="moodRow"></div>
+
+      <form id="eventForm" class="row">
+        <select id="eventType" style="max-width: 125px;">
+          <option value="Evento">Evento</option>
+          <option value="Cumple">Cumple</option>
+        </select>
+        <input id="eventText" type="text" placeholder="Ej: Dentista o cumple de Sofi" required />
+        <button class="primary" type="submit">+</button>
+      </form>
+
+      <ul class="events" id="eventList"></ul>
+    </section>
+
+    <section class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div>
+          <strong id="quoteText"></strong>
+          <div class="muted" style="margin-top:4px;">Recordatorio matutino (08:30)</div>
+        </div>
+        <button id="notifBtn" type="button">Activar</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const HOLIDAYS_AR = {
+      "2026-01-01": "Año Nuevo",
+      "2026-02-16": "Carnaval",
+      "2026-02-17": "Carnaval",
+      "2026-03-24": "Día de la Memoria",
+      "2026-04-02": "Malvinas / Jueves Santo",
+      "2026-04-03": "Viernes Santo",
+      "2026-05-01": "Día del Trabajador",
+      "2026-05-25": "Revolución de Mayo",
+      "2026-06-15": "Güemes (trasladado)",
+      "2026-06-20": "Paso a la Inmortalidad de Belgrano",
+      "2026-07-09": "Día de la Independencia",
+      "2026-08-17": "San Martín",
+      "2026-10-12": "Diversidad Cultural",
+      "2026-11-20": "Soberanía Nacional",
+      "2026-12-08": "Inmaculada Concepción",
+      "2026-12-25": "Navidad"
+    };
+
+    const MOODS = [
+      { label: "Top", color: "#22c55e" },
+      { label: "Tranki", color: "#38bdf8" },
+      { label: "Meh", color: "#eab308" },
+      { label: "Pesado", color: "#f97316" },
+      { label: "Bajo", color: "#ef4444" }
+    ];
+
+    const QUOTES = [
+      "Un paso chico hoy vale más que un plan perfecto.",
+      "No hace falta resolver todo el mes en un día.",
+      "Cuidá tu energía; el calendario aguanta.",
+      "Lo hecho hoy ya no pesa mañana."
+    ];
+
+    const STORAGE_KEY = "dias_app_state_v1";
+    const state = loadState();
+
+    const now = new Date();
+    let viewYear = now.getFullYear();
+    let viewMonth = now.getMonth();
+    let selectedKey = toKey(now);
+
+    function loadState() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { moods: {}, events: {} };
+      } catch {
+        return { moods: {}, events: {} };
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function toKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function render() {
+      const firstDay = new Date(viewYear, viewMonth, 1);
+      const lastDay = new Date(viewYear, viewMonth + 1, 0);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const todayKey = toKey(new Date());
+
+      document.getElementById("monthLabel").textContent =
+        firstDay.toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+
+      const grid = document.getElementById("calendarGrid");
+      grid.innerHTML = "";
+
+      for (let i = 0; i < startOffset; i++) {
+        const empty = document.createElement("div");
+        empty.className = "day empty";
+        grid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= lastDay.getDate(); day++) {
+        const d = new Date(viewYear, viewMonth, day);
+        const key = toKey(d);
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "day";
+        if (key === todayKey) el.classList.add("today");
+        if (key === selectedKey) el.classList.add("selected");
+        if (HOLIDAYS_AR[key]) el.classList.add("holiday");
+
+        const num = document.createElement("span");
+        num.className = "num";
+        num.textContent = day;
+
+        const dots = document.createElement("div");
+        dots.className = "dots";
+
+        const moodColor = state.moods[key];
+        if (moodColor) {
+          const md = document.createElement("span");
+          md.className = "dot";
+          md.style.background = moodColor;
+          dots.appendChild(md);
+        }
+
+        const evs = state.events[key] || [];
+        if (evs.length > 0) {
+          const ed = document.createElement("span");
+          ed.className = "dot";
+          ed.style.background = "#e2e8f0";
+          dots.appendChild(ed);
+        }
+
+        el.append(num, dots);
+        el.addEventListener("click", () => {
+          selectedKey = key;
+          render();
+        });
+        grid.appendChild(el);
+      }
+
+      renderDayPanel();
+    }
+
+    function renderDayPanel() {
+      const [y, m, d] = selectedKey.split("-").map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      document.getElementById("selectedTitle").textContent =
+        dateObj.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" });
+
+      const holiday = HOLIDAYS_AR[selectedKey];
+      const badge = document.getElementById("holidayBadge");
+      if (holiday) {
+        badge.style.display = "block";
