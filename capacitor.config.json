@@ -1,1 +1,5 @@
-
+{
+  "appId": "com.diasapp.calendario",
+  "appName": "Días",
+  "webDir": "www"
+}
